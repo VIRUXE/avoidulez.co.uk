@@ -96,6 +96,44 @@ class RecheckController extends Controller
             : back(fallback: route('recheck.index'))->with('success', $message);
     }
 
+    /** "I checked it and nothing has changed": only a date, whatever state the camera is in. */
+    public function confirm(Request $request, Camera $camera): RedirectResponse
+    {
+        abort_unless(Camera::forPlanner()->whereKey($camera->id)->exists(), 404);
+
+        $request->validate(
+            ['checked_on' => ['bail', 'required', 'date_format:Y-m-d', 'before_or_equal:today']],
+            [
+                'checked_on.required' => 'Enter the date you last checked this camera.',
+                'checked_on.date_format' => 'Enter the date you last checked this camera.',
+                'checked_on.before_or_equal' => 'The date you checked cannot be in the future.',
+            ],
+        );
+        $checked = Carbon::createFromFormat('Y-m-d', $request->input('checked_on'))->startOfDay();
+
+        if ($camera->last_observed_at && $checked->lt($camera->last_observed_at->copy()->startOfDay())) {
+            throw ValidationException::withMessages([
+                'checked_on' => 'We already have a newer report of this camera, from '.$camera->last_observed_at->format('j F Y').'.',
+            ]);
+        }
+
+        abort_if(
+            $request->user()->hasReachedDailyLimit(),
+            429,
+            'You have sent '.CameraSubmission::DAILY_LIMIT.' reports in the last 24 hours. Try again tomorrow.',
+        );
+
+        $request->user()->submissions()->create([
+            'type' => CameraSubmission::TYPE_UPDATE,
+            'camera_id' => $camera->id,
+            'proposed' => [],
+            'observed_at' => $checked,
+        ]);
+
+        return redirect()->route('submissions.index')
+            ->with('success', 'Thanks. The date you checked it will show on the map once your report has been checked.');
+    }
+
     /** Cameras on the public map that this person has no report waiting on. */
     private function open(Request $request): Builder
     {

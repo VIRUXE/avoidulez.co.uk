@@ -29,7 +29,7 @@
                             <br><span class="app-muted">Seen as recorded</span>
                         @endif
                         @if ($s->observed_at)
-                            <br><span class="app-muted">Street View image from {{ $s->observed_at->format('F Y') }}</span>
+                            <br><span class="app-muted">Seen in {{ $s->observed_at->format('F Y') }}</span>
                         @endif
                         @foreach ($s->proposed as $field => $value)
                             <br><span class="app-muted">{{ $field }}: {{ $value }}</span>

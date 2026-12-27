@@ -64,7 +64,7 @@ class CameraSubmissionResource extends Resource
                         ? ['Seen as recorded']
                         : self::describe($record->proposed ?? []))
                     ->listWithLineBreaks(),
-                TextColumn::make('observed_at')->label('Image date')->date('F Y')->placeholder('Seen that day'),
+                TextColumn::make('observed_at')->label('Date seen')->date('j M Y')->placeholder('Seen that day'),
                 TextColumn::make('note')->wrap()->limit(160)->placeholder('—'),
                 TextColumn::make('origin')->label('Feed post')
                     ->state(fn (CameraSubmission $record) => ($record->origin ?? null) ? 'From the feed' : null)

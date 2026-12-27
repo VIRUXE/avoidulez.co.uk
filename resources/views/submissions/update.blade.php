@@ -26,6 +26,21 @@
             </div>
         </dl>
 
+        <h2 class="govuk-heading-m">Has nothing changed?</h2>
+        <p class="govuk-body">If the camera is still “{{ strtolower($camera->status->publicLabel()) }}”, just tell us when you last checked it.</p>
+        <form method="post" action="{{ route('recheck.confirm', $camera) }}" novalidate>
+            @csrf
+            <div class="govuk-form-group @error('checked_on') govuk-form-group--error @enderror">
+                <label class="govuk-label" for="checked_on">Date you checked it</label>
+                @error('checked_on')<p class="govuk-error-message" id="checked_on-error"><span class="govuk-visually-hidden">Error:</span> {{ $message }}</p>@enderror
+                <input class="govuk-input govuk-input--width-10 @error('checked_on') govuk-input--error @enderror" id="checked_on" name="checked_on" type="date" max="{{ now()->format('Y-m-d') }}" value="{{ old('checked_on', now()->format('Y-m-d')) }}" @error('checked_on') aria-describedby="checked_on-error" @enderror>
+            </div>
+            <button type="submit" class="govuk-button" data-module="govuk-button" data-prevent-double-click="true" @disabled(auth()->user()->isBanned())>Nothing has changed</button>
+        </form>
+
+        <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible">
+
+        <h2 class="govuk-heading-m">Has something changed?</h2>
         <p class="govuk-body">Change what is wrong and leave the rest.</p>
 
         <form method="post" action="{{ route('submissions.update', $camera) }}" novalidate>

@@ -49,7 +49,7 @@ const map = createMap(document.getElementById('map'), {
             <p>${disabled ? 'It may have been repaired since.' : 'We plan routes to avoid it.'}</p>
             <p>${escapeHtml(sentence(lastNews(camera, formatDate)))}</p>
             <p><a class="govuk-link" href="${escapeHtml(streetViewUrl(camera))}" target="_blank" rel="noopener noreferrer">See the street (opens Google)</a></p>
-            <p><a class="govuk-link" href="${escapeHtml(updateUrl)}">Tell us it has changed</a></p>`);
+            <p><a class="govuk-link" href="${escapeHtml(updateUrl)}">Checked it? Tell us what you saw</a></p>`);
     },
 });
 

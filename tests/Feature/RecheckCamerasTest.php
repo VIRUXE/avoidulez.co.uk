@@ -234,6 +234,54 @@ class RecheckCamerasTest extends TestCase
 
         $this->actingAs($me)->get(route('submissions.index'))
             ->assertSee('Seen as recorded')
-            ->assertSee('Street View image from May 2025');
+            ->assertSee('Seen in May 2025');
+    }
+
+    public function test_confirming_nothing_changed_only_moves_the_date(): void
+    {
+        $this->travelTo('2026-12-28 10:00:00');
+        $user = User::factory()->create();
+        $camera = Camera::factory()->create(['status' => CameraStatus::Destroyed, 'last_observed_at' => '2024-04-14 13:27:00']);
+
+        $this->actingAs($user)->get(route('submissions.edit', $camera))
+            ->assertSee('Nothing has changed')->assertSee('value="2026-12-28"', false);
+        $this->post(route('recheck.confirm', $camera), ['checked_on' => '2026-12-27'])
+            ->assertRedirect(route('submissions.index'))->assertSessionHas('success');
+
+        $s = CameraSubmission::sole();
+        $this->assertSame([[], '2026-12-27', 'pending'], [$s->proposed, $s->observed_at->toDateString(), $s->state]);
+        $this->assertSame('2024-04-14', $camera->refresh()->last_observed_at->toDateString());
+
+        app(SubmissionReviewer::class)->approve($s, User::factory()->admin()->create());
+
+        $camera->refresh();
+        $this->assertSame('2026-12-27', $camera->last_observed_at->toDateString());
+        $this->assertSame(CameraStatus::Destroyed, $camera->status);
+    }
+
+    public function test_a_confirmation_needs_a_sensible_date(): void
+    {
+        $this->travelTo('2026-12-28 10:00:00');
+        $camera = Camera::factory()->create(['last_observed_at' => '2024-04-14 13:27:00']);
+        $this->actingAs(User::factory()->create());
+
+        foreach ([null, 'yesterday', '2026-12-29', '2024-04-13'] as $date) {
+            $this->post(route('recheck.confirm', $camera), ['checked_on' => $date])->assertSessionHasErrors('checked_on');
+        }
+        $this->assertSame(0, CameraSubmission::count());
+
+        $this->post(route('recheck.confirm', $camera), ['checked_on' => '2024-04-14'])->assertSessionHasNoErrors();
+    }
+
+    public function test_guests_banned_users_and_removed_cameras_cannot_confirm(): void
+    {
+        $camera = Camera::factory()->create();
+        $removed = Camera::factory()->create(['status' => CameraStatus::Removed]);
+        $today = ['checked_on' => now()->format('Y-m-d')];
+
+        $this->post(route('recheck.confirm', $camera), $today)->assertRedirect(route('sign-in'));
+        $this->actingAs(User::factory()->create())->post(route('recheck.confirm', $removed), $today)->assertNotFound();
+        $this->actingAs(User::factory()->create(['banned_at' => now()]))->post(route('recheck.confirm', $camera), $today);
+        $this->assertSame(0, CameraSubmission::count());
     }
 }

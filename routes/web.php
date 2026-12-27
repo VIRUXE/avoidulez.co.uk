@@ -64,6 +64,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('not-banned')->group(function () {
         Route::post('/cameras/report', [SubmissionController::class, 'store'])->name('submissions.store');
         Route::post('/cameras/{camera}/check', [RecheckController::class, 'store'])->name('recheck.store');
+        Route::post('/cameras/{camera}/confirm', [RecheckController::class, 'confirm'])->name('recheck.confirm');
         Route::post('/cameras/{camera}/update', [SubmissionController::class, 'update'])->name('submissions.update');
     });
 });
