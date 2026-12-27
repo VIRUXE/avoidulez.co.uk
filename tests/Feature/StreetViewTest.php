@@ -64,6 +64,19 @@ class StreetViewTest extends TestCase
         $this->assertCount($sent, Http::recorded());
     }
 
+    public function test_the_public_street_link_opens_google_at_the_camera(): void
+    {
+        $camera = Camera::factory()->create(['lat' => 51.5, 'lng' => -0.12]);
+        $base = 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=51.5,-0.12';
+
+        $this->get("/cameras/{$camera->id}/street")->assertRedirect($base);
+
+        $this->check($camera);
+        $this->get("/cameras/{$camera->id}/street")->assertRedirect($base.'&pano=PANO&heading=90');
+
+        $this->get('/cameras/999999/street')->assertNotFound();
+    }
+
     public function test_a_picture_from_the_same_month_is_not_newer(): void
     {
         $camera = Camera::factory()->create(['lat' => 51.5, 'lng' => -0.12, 'last_observed_at' => '2024-03-28']);

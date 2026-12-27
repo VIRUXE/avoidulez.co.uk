@@ -9,6 +9,7 @@ use App\Http\Controllers\PlannerStatController;
 use App\Http\Controllers\RecheckController;
 use App\Http\Controllers\SubmissionController;
 use App\Http\Middleware\FeedCors;
+use App\Models\Camera;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'planner')->name('planner');
@@ -24,6 +25,10 @@ Route::get('/sitemap.xml', fn () => response(
     200,
     ['Content-Type' => 'application/xml']
 ))->name('sitemap');
+
+// A short public link to share: opens the street at a camera, facing it where we know the picture.
+Route::get('/cameras/{camera}/street', fn (Camera $camera) => redirect()->away($camera->streetViewUrl()))
+    ->whereNumber('camera')->name('cameras.street');
 
 Route::get('/api/cameras', CameraApiController::class)->name('api.cameras');
 Route::post('/api/stats', PlannerStatController::class)->middleware('throttle:30,1')->name('api.stats');
